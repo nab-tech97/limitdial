@@ -1,7 +1,9 @@
-name: Release
+name: Build
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+  release:
+    types: [published]
 permissions:
   contents: write
 jobs:
@@ -10,10 +12,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check that the tag matches the version
+        if: github.event_name == 'release'
         run: grep -q "VERSION=${GITHUB_REF_NAME#v}$" build/build.sh && grep -q "VERSION = \"${GITHUB_REF_NAME#v}\"" widget.py
       - run: sudo apt-get update && sudo apt-get install -y nsis gcc-mingw-w64-x86-64 python3-pip
       - run: build/build.sh "$RUNNER_TEMP/work"
       - run: cd dist && sha256sum LimitDial-Setup.exe > SHA256SUMS.txt
-      - run: gh release create "$GITHUB_REF_NAME" dist/LimitDial-Setup.exe dist/SHA256SUMS.txt --title "LimitDial ${GITHUB_REF_NAME#v}" --notes "See [CHANGELOG.md](https://github.com/$GITHUB_REPOSITORY/blob/main/CHANGELOG.md). The installer is not code-signed yet, so Windows may show a warning."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LimitDial-Setup
+          path: dist/
+      - name: Attach the installer to the release
+        if: github.event_name == 'release'
+        run: gh release upload "$GITHUB_REF_NAME" dist/LimitDial-Setup.exe dist/SHA256SUMS.txt --clobber
         env:
           GH_TOKEN: ${{ github.token }}
