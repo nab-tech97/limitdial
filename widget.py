@@ -7,6 +7,7 @@ from collections import deque
 from datetime import datetime, timezone
 
 import psutil
+from shiboken6 import isValid
 from PySide6.QtCore import QLocale, QLockFile, QPointF, QRectF, Qt, QTime, QTimer, QUrl, QVariantAnimation, Signal
 from PySide6.QtGui import (QColor, QCursor, QDesktopServices, QFont, QFontMetricsF, QIcon, QLinearGradient,
                            QPainter, QPainterPath, QPen, QPixmap)
@@ -29,7 +30,7 @@ WAKE_PATH = os.path.join(DATA, "open-settings")
 QUIT_PATH = os.path.join(DATA, "quit")
 ALERT_PATH = os.path.join(DATA, "alerts.json")
 HIST_PATH = os.path.join(DATA, "history.json")
-VERSION = "0.7.0"
+VERSION = "0.7.1"
 log = logging.getLogger("widget")
 
 # ---------- pengaturan ----------
@@ -541,6 +542,7 @@ CARDS = {"disk": ("Disk", 13, 2, 7), "gpu": ("GPU", 13, 2, 7), "ram": ("RAM", 11
          "cpu": ("CPU", 14, 2, 7), "claude": ("Claude", 21, 2, 7), "codex": ("Codex", 21, 2, 7), "gemini": ("Gemini", 5, 3, 5)}
 MAXH = 60
 # potongan isi kartu limit dan tingginya, diurutkan dari yang paling penting saat ruang terbatas
+NOTE_H, STRIP_H = 7, 5          # tinggi kartu limit yang belum punya angka: berdampingan, baris tipis
 AI_HEAD, AI_BAR, AI_RESET, AI_WRESET, AI_PAD = 69, 14, 20, 20, 14
 # jarak (reset -> perkiraan habis, limit sebelumnya -> judul limit mingguan, -> judul limit per model); RAPAT kalau kartu pendek
 LEGA, RAPAT = (23, 42, 42), (18, 30, 27)
@@ -755,6 +757,8 @@ class Widget(QWidget):
                 d, prev = pc_stats(prev, self.nic)
                 self.pc_ready.emit(d)
             except Exception:
+                if not isValid(self):           # widget sudah ditutup
+                    return
                 log.exception("gagal membaca data PC")
             self.pc_wake.wait(num("interval", "pc", 2, 1, 60))
             self.pc_wake.clear()
@@ -788,6 +792,8 @@ class Widget(QWidget):
                     self.net_ready.emit(net_info(key))
                     last, due = key, time.monotonic() + 300
             except Exception:
+                if not isValid(self):
+                    return
                 log.exception("gagal membaca jaringan")
             time.sleep(4)
 
@@ -829,13 +835,29 @@ class Widget(QWidget):
             out["gemini"] = 13                              # lebar: kedua limit berdampingan
         return out
 
+    def no_data(self, k):
+        return k in AI and k in self.ai and not self.ai[k]["windows"]
+
+    def fold(self, keys):
+        """Kartu limit tanpa angka (belum login) dipendekkan tanpa mengubah ukuran yang tersimpan.
+        Kalau tetangganya punya angka, kartunya jadi baris tipis selebar panel. -> lebar, tinggi, kartu yang lebarnya dikunci"""
+        size, tall = dict(self.size), {**self.auto_tall(), **self.tall}
+        off = [k for k in keys if self.no_data(k)]
+        pair = [k for k in off if k != "gemini"]
+        for k in off:
+            tall[k] = NOTE_H if k in pair else CARDS[k][1]
+        if len(pair) == 1 and all(k in AI for k in keys):
+            size[pair[0]], tall[pair[0]] = COLS, STRIP_H
+            return size, tall, {k for k in keys if k != "gemini"}
+        return size, tall, set(off)
+
     def on_ai(self, r):
         for k, v in r.items():
             old = self.ai.get(k)
             if v["temp"] and old and old["windows"]:    # gangguan sesaat: pertahankan angka terakhir
                 r[k] = dict(old, stale=True)
         self.ai, self.ai_time = r, fmt_at(time.time())
-        auto = self.auto_tall()
+        auto = self.auto_tall(), [k for k in AI if self.no_data(k)]
         if auto != self.auto:
             self.auto = auto
             self.relayout()
@@ -1025,7 +1047,8 @@ class Widget(QWidget):
             keys = [k for k in keys if on(k)]
             if not keys and not self.edit:
                 continue
-            cells, rows = arrange(keys, self.size, {**self.auto_tall(), **self.tall}, self.ndisk)
+            size, tall, _ = self.fold(keys)
+            cells, rows = arrange(keys, size, tall, self.ndisk)
             self.boxes.update(cells)
             for k, (c, r, w, h) in cells.items():
                 rects[k] = QRectF(X0 + c * (COLW + GAP), y + INSET + r * (ROW + GAP),
@@ -1132,7 +1155,13 @@ class Widget(QWidget):
                         side += {True: "b" if db < wide else "t" if dt < wide else "",
                                  False: "r" if dr < wide else "l" if dl < wide else ""}[side in "lr"]
                     c, y = self.boxes[k][:2]
-                    side = "".join(x for x in side if not (x == "t" and y == 0))
+                    keys = next(o for o in self.order if k in o)
+                    above = any(b[1] + b[3] == y and self.no_data(x) for x, b in self.boxes.items() if x in keys)
+                    if self.no_data(k):
+                        return None
+                    if k in self.fold([x for x in keys if on(x)])[2]:
+                        side = side.replace("l", "").replace("r", "")
+                    side = "".join(x for x in side if not (x == "t" and (y == 0 or above)))
                     return (k, side) if side else None
         return None
 
@@ -1148,7 +1177,7 @@ class Widget(QWidget):
         seen = sorted(box, key=lambda x: (box[x][1], box[x][0]))
         before = ([list(o) for o in self.order], dict(self.size), dict(self.tall))
         self.order[p] = seen + [x for x in self.order[p] if x not in box]
-        self.rz = dict(before=before, k=k, side=side, pt=pt, now=pt, box=box, rect=QRectF(self.tgt[k]), step=(0, 0))
+        self.rz = dict(before=before, fixed=self.fold(list(box))[2], k=k, side=side, pt=pt, now=pt, box=box, rect=QRectF(self.tgt[k]), step=(0, 0))
         self.last = time.monotonic()
         self.anim.start()
 
@@ -1161,6 +1190,14 @@ class Widget(QWidget):
             w, h = resized(z["box"], z["k"], z["side"], *step)
             self.size.update(w)
             self.tall.update(h)
+            _, size, tall = z["before"]         # kartu yang sedang dipendekkan: simpan ukuran aslinya
+            for k in z["box"]:
+                if k in z["fixed"]:
+                    self.size[k] = size[k]
+                if self.no_data(k):
+                    self.tall.pop(k, None)
+                    if k in tall:
+                        self.tall[k] = tall[k]
             self.relayout()
 
     def follow(self, t):
@@ -1703,8 +1740,18 @@ class Widget(QWidget):
         x, y, w = self.inner(r)
         d = self.ai.get(key)
         if not d or not d["windows"]:
-            self.icon(key, x + w - 20, y + 18, 20)
-            return self.empty(r, title, tr(d["msg"]) if d else tr("Loading…"))
+            msg = tr(d["msg"]) if d else tr("Loading…")
+            if r.height() < 62:                 # baris tipis, sama bentuknya dengan kartu Gemini
+                y = r.center().y()
+                self.icon(key, x, y - 10, 20)
+                tw = self.text(x + 30, y + 5.5, title, F_ROW, weight=QFont.DemiBold)
+                self.text(x + w, y + 5, msg, F_NOTE, "sub", align="r", maxw=w - tw - 42)
+                return
+            y += 2 if r.height() > 98 else 0    # kartu tinggi: sejajar dengan kepala kartu di sampingnya
+            self.icon(key, x, y + 13, 20)
+            self.text(x + 28, y + 28.5, title, F_ROW, weight=QFont.DemiBold, maxw=w - 28)
+            self.text(x, y + 55, msg, F_NOTE, "sub", maxw=w)
+            return
         self.ai_head(r, key, title, d, sub)
         top = y + max(52, min(Y_LIMIT, r.height() - 26))        # kartu sangat pendek: limit pertama naik supaya barnya tetap muat
         if simple_ai():

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1
+
+- Claude and Codex cards are short while you are not signed in. If only one has limits, the other becomes a thin row.
+- No more error in the log when the widget closes
+
 ## 0.7.0
 
 - New name: LimitDial (was Monitor Widget). The installer moves your settings and removes the old version.

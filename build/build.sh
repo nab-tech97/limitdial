@@ -2,7 +2,7 @@
 # Membuat dist/LimitDial-Setup.exe dari Linux. Butuh: nsis, gcc-mingw-w64-x86-64, python3.12, pip, unzip.
 # Pakai: build/build.sh <folder kerja sementara>
 set -euo pipefail
-cd "$(dirname "$0")"; SRC=$(cd .. && pwd); WORK=${1:?folder kerja}; PY=3.12.10; QT=6.8.3; VERSION=0.7.0
+cd "$(dirname "$0")"; SRC=$(cd .. && pwd); WORK=${1:?folder kerja}; PY=3.12.10; QT=6.8.3; VERSION=0.7.1
 mkdir -p "$WORK/whl" "$SRC/dist"; ST=$WORK/stage; rm -rf "$ST"; mkdir -p "$ST/app" "$ST/lib"
 [ -f "$WORK/python.nupkg" ] || curl -sfL -o "$WORK/python.nupkg" https://api.nuget.org/v3-flatcontainer/python/$PY/python.$PY.nupkg
 ls "$WORK"/whl/PySide6_Essentials-$QT* >/dev/null 2>&1 || pip download -q --no-deps --only-binary=:all: --platform win_amd64 --python-version 3.12 -d "$WORK/whl" PySide6-Essentials==$QT shiboken6==$QT psutil
