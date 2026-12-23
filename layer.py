@@ -5,7 +5,8 @@ from PySide6.QtCore import QObject, Signal
 
 log = logging.getLogger("widget")
 IS_WIN = os.name == "nt"
-SHELL = ("Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "NotifyIconOverflowWindow", "TopLevelWindowForXamlIsland")
+SHELL = ("Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "NotifyIconOverflowWindow", "TopLevelWindowForXamlIsland",
+         "XamlExplorerHostIslandWindow", "ForegroundStaging", "#32769")      # tampilan Alt+Tab dan desktop juga menutupi layar
 KEYS = {"m": "Ctrl+Alt+M", "w": "Ctrl+Alt+W"}
 
 if IS_WIN:
@@ -42,6 +43,11 @@ def foreground():
     u32.GetClassNameW(h, name, 64)
     return 0 if pid.value == os.getpid() or name.value in SHELL else h
 
+def pid_of(h):
+    pid = wt.DWORD()
+    u32.GetWindowThreadProcessId(h, ctypes.byref(pid))
+    return pid.value
+
 def place(hwnd, front):
     """Urutan jendela langsung lewat Windows: -1 selalu di atas, -2 lepas dari selalu di atas, 1 paling bawah.
     front=None: hanya lepas dari selalu di atas, tetap di tempatnya."""
@@ -62,30 +68,31 @@ def clicked():
     """True kalau tombol mouse ditekan sejak pemeriksaan sebelumnya, di aplikasi mana pun."""
     return IS_WIN and any([u32.GetAsyncKeyState(b) & 0x8001 for b in (1, 2)])
 
-def fullscreen(hwnd):
-    """True kalau ada game/video layar penuh di monitor tempat widget berada."""
+def fullscreen_at(hwnd=None):
+    """Kotak monitor (kiri, atas, kanan, bawah) yang sedang dipenuhi game/video, atau None. hwnd: hanya di monitor jendela itu."""
     h = foreground()
     if not h:
-        return False
+        return None
     mon, r, info = u32.MonitorFromWindow(h, 2), wt.RECT(), MONITORINFO(cbSize=ctypes.sizeof(MONITORINFO)) if IS_WIN else None
-    if mon != u32.MonitorFromWindow(hwnd, 2) or not u32.GetWindowRect(h, ctypes.byref(r)) or not u32.GetMonitorInfoW(mon, ctypes.byref(info)):
-        return False
+    if hwnd and mon != u32.MonitorFromWindow(hwnd, 2) or not u32.GetWindowRect(h, ctypes.byref(r)) or not u32.GetMonitorInfoW(mon, ctypes.byref(info)):
+        return None
     m = info.rcMonitor
     covers = r.left <= m.left and r.top <= m.top and r.right >= m.right and r.bottom >= m.bottom
     caption = u32.GetWindowLongW(h, -16) & 0xC00000 == 0xC00000     # jendela maximize biasa masih punya judul
-    return covers and not caption
+    return (m.left, m.top, m.right, m.bottom) if covers and not caption else None
 
 class Hotkey(QObject):
     """Satu pintasan keyboard yang berlaku di semua aplikasi."""
     pressed = Signal()
     state = Signal(bool)                # berhasil didaftarkan atau sudah dipakai aplikasi lain
 
-    def __init__(self, parent):
+    def __init__(self, parent, keys=KEYS):
         super().__init__(parent)
+        self.keys = keys
         self.key, self.thread, self.tid = "", None, None
 
     def set(self, key):
-        key = key if key in KEYS else ""
+        key = key if key in self.keys else ""
         if key == self.key or not IS_WIN:
             return
         self.key = key
@@ -107,7 +114,7 @@ class Hotkey(QObject):
         self.ready.set()
         self.state.emit(ok)
         if not ok:
-            log.warning("pintasan %s sudah dipakai aplikasi lain", KEYS[key])
+            log.warning("pintasan %s sudah dipakai aplikasi lain", self.keys[key])
         while u32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
             if msg.message == 0x312:
                 self.pressed.emit()

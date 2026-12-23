@@ -31,6 +31,7 @@ To update, run the new installer over the old one. Your settings and layout are 
 - **Three positions:** call it with Ctrl+Alt+M, keep it in front, or leave it on the desktop
 - **Alerts** when a limit reaches 75% or 90%
 - **24-hour history** and daily data use
+- **Game overlay:** FPS, PC stats and AI limits in a corner of your game, off by default
 - **Tray icon:** hover it for a quick summary
 - Light and dark theme, English and Indonesian
 
@@ -61,6 +62,23 @@ The Gemini card shows your **Antigravity** limit, not the gemini.google.com chat
 > [!WARNING]
 > The Claude and Codex cards use **unofficial endpoints** and the sign-in that Claude Code and Codex keep on your PC. They can stop working at any time. Anthropic says this sign-in is meant for [its own apps](https://code.claude.com/docs/en/legal-and-compliance) and may enforce that without notice, so use the Claude card at your own risk. You can turn off any card in Settings > Cards; the widget then stops reading that sign-in.
 
+## Game overlay
+
+<div align="center">
+
+<img src="docs/overlay.jpg" width="760" alt="LimitDial overlay in the top left corner of a game">
+
+<sub>Illustrated game scene, sample data.</sub>
+
+</div>
+
+Turn it on in **Settings > Game overlay**. It appears by itself over a fullscreen game, and Ctrl+Alt+O shows or hides it.
+
+- It works over **borderless and windowed** games. It does not appear in exclusive fullscreen.
+- It is a normal click-through window. Nothing is injected into the game.
+- Fullscreen videos can trigger it too.
+- **FPS** is read with [Intel PresentMon](https://github.com/GameTechDev/PresentMon) and needs admin approval once. The **Allow** button adds your Windows account to the built-in *Performance Log Users* group. Sign out and in once to finish. To undo it, remove your account from that group. The rest of the overlay works without this.
+
 ## Privacy
 
 - No account, no server, no telemetry.
@@ -75,6 +93,7 @@ The Gemini card shows your **Antigravity** limit, not the gemini.google.com chat
 | "Not signed in" on an AI card | Open that tool once and sign in, then press refresh |
 | Gemini shows only a button | Install the Antigravity CLI and check that `agy usage` works |
 | The widget disappeared | Click its icon near the clock, or press Ctrl+Alt+M |
+| The overlay does not show in a game | Set the game to borderless or windowed |
 
 ## Uninstall
 

@@ -86,6 +86,7 @@ QFrame#line { background: %(cardedge)s; border: none; }
 QFrame#seg { background: %(track)s; border-radius: 8px; }
 QPushButton { color: %(fg)s; font-size: 13px; border: 1px solid %(cardedge)s; background: %(chip)s; border-radius: 7px; padding: 7px 16px; }
 QPushButton:hover { border-color: %(sub)s; }
+QPushButton:disabled { color: %(sub)s; }
 QPushButton:pressed { background: %(track)s; }
 QPushButton:focus { border-color: %(blue)s; }
 QPushButton#primary { background: %(blue)s; border-color: %(blue)s; color: #ffffff; font-weight: 600; }
@@ -324,6 +325,41 @@ class SettingsWindow(QWidget):
         self.box.addLayout(grid)
         self.lock_last_drive()
 
+        self.section("Game overlay")
+        over = w.overlay
+        self.row("Show over fullscreen games", self.switch(over.enabled(), self.overlay_on, tr("Show over fullscreen games")),
+                 "For borderless games. Fullscreen videos can trigger it too")
+        if over.enabled():
+            key = over.key()
+            self.row("Show or hide", self.segmented([("off", tr("Off"))] + list(a.OVER_KEYS.items()), key if key in a.OVER_KEYS else "off",
+                                                    lambda v: self.pick({("overlay", "pintasan"): v}, True)),
+                     "Used by another app, pick the other one" if key in a.OVER_KEYS and not over.hot_ok else "Works in any app")
+            self.row("Corner", self.segmented([(k, tr(v)) for k, v in a.CORNERS.items()], over.corner(),
+                                              lambda v: self.pick({("overlay", "posisi"): v})))
+            self.row("Overlay size", self.slider(("overlay", "ukuran"), 80, 200, 5, a.num("overlay", "ukuran", 100, 80, 200), int))
+            if over.fps_ok:
+                self.row("FPS", self.switch(over.fps_on(), lambda v: self.w.apply({("overlay", "fps"): "ya" if v else "tidak"}), "FPS"))
+            else:
+                done = a.opt("overlay", "fps_izin", "") == "ya"
+                b = QPushButton(tr("Allow"))
+                b.setCursor(Qt.PointingHandCursor)
+                b.setEnabled(not done and not over.asking)
+                b.clicked.connect(lambda: (over.ask(), self.rebuild()))
+                self.row("FPS", b, "Sign out of Windows once to finish" if done else "Needs admin approval once, then sign out and in")
+            self.line()
+            grid = QGridLayout()
+            grid.setHorizontalSpacing(36)
+            grid.setVerticalSpacing(0)
+            self.over_switches = {}
+            for i, (k, (name, _)) in enumerate(a.OVER_LINES.items()):
+                h = QHBoxLayout()
+                h.setContentsMargins(0, 9, 0, 9)
+                h.addWidget(QLabel(name), 1)
+                s = self.over_switches[k] = self.switch(k in over.shown(), self.pick_lines, name)
+                h.addWidget(s)
+                grid.addLayout(h, i // 2, i % 2)
+            self.box.addLayout(grid)
+
         self.section("Notifications")
         now = a.opt("notifikasi", "batas", "75, 90")
         self.row("When an AI limit reaches", self.segmented([("off", tr("Off")), ("90", "90%"), ("75, 90", "75% + 90%")], now,
@@ -356,6 +392,12 @@ class SettingsWindow(QWidget):
             return " ".join(self.api.fmt_size(self.api.psutil.disk_usage(d).total / 2**30))
         except OSError:
             return ""
+
+    def overlay_on(self, on):
+        self.pick({("overlay", "aktif"): "ya" if on else "tidak"}, True)
+
+    def pick_lines(self, _):
+        self.w.apply({("overlay", "sembunyi"): ", ".join(k for k, s in self.over_switches.items() if not s.isChecked())})
 
     def pick_drives(self, _):
         on = [d for d, s in self.drive_switches.items() if s.isChecked()]

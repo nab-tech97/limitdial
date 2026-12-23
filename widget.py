@@ -17,7 +17,8 @@ from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon, QWidget
 import i18n
 from history import History, HistoryWindow, fmt_data, fmt_speed
 from i18n import tr
-from layer import KEYS, Hotkey, clicked, foreground, fullscreen, ours, place
+from layer import KEYS, Hotkey, clicked, foreground, fullscreen_at, ours, place
+from overlay import CORNERS, KEYS as OVER_KEYS, LINES as OVER_LINES, Overlay     # noqa: F401 (dipakai Settings)
 from settings import SettingsWindow
 
 DIR = os.path.dirname(os.path.abspath(__file__))
@@ -30,7 +31,7 @@ WAKE_PATH = os.path.join(DATA, "open-settings")
 QUIT_PATH = os.path.join(DATA, "quit")
 ALERT_PATH = os.path.join(DATA, "alerts.json")
 HIST_PATH = os.path.join(DATA, "history.json")
-VERSION = "0.7.1"
+VERSION = "0.8.0"
 log = logging.getLogger("widget")
 
 # ---------- pengaturan ----------
@@ -737,6 +738,7 @@ class Widget(QWidget):
         self.hotkey = Hotkey(self)
         self.hotkey.pressed.connect(self.call)
         self.hotkey.state.connect(self.on_hotkey)
+        self.overlay = Overlay(self, sys.modules[__name__])
         self.mtime = None
         self.check_settings()
         self.place()
@@ -811,6 +813,7 @@ class Widget(QWidget):
         if self.hwin and self.hwin.isVisible():
             self.hwin.update()
         self.update_tray()
+        self.overlay.refresh()
         self.hist.append(d["cpu"])
         self.ghist.append(d["gpu"]["load"] if d.get("gpu") else 0)
         self.rhist.append(d["ram"]["pct"] if d.get("ram") else 0)
@@ -863,6 +866,7 @@ class Widget(QWidget):
             self.relayout()
         self.alert()
         self.update_tray()
+        self.overlay.refresh()
         self.refresh()
 
     def check_settings(self):
@@ -880,6 +884,7 @@ class Widget(QWidget):
             self.apply_mode()
             self.order, self.size, self.tall = parse_order([opt("susunan", "panel1", ""), opt("susunan", "panel2", "")])
             self.relayout(snap=True)
+            self.overlay.sync()
             if before != opt("interval", "ai", "") or any(on(k) and k not in self.ai for k in AI[:2]):
                 self.ai_wake.set()
         T = THEMES[theme_name()]
@@ -986,7 +991,7 @@ class Widget(QWidget):
                 self.layer()
             return
         if self.mode != "panggil":
-            busy = fullscreen(int(self.winId()))
+            busy = bool(fullscreen_at(int(self.winId())))
             if busy == self.isVisible():
                 self.setVisible(not busy)
 
@@ -2165,6 +2170,7 @@ def main():
     w = Widget()
     w.show()
     app.aboutToQuit.connect(w.history.save)
+    app.aboutToQuit.connect(w.overlay.meter.stop)
     app.commitDataRequest.connect(lambda _: w.history.save())     # Windows dimatikan atau keluar akun
     app.exec()
 
