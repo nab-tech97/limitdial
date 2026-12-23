@@ -7,7 +7,9 @@ See how much of Claude, Codex and Gemini is left, next to CPU, GPU, RAM, drives 
 
 [**Download for Windows**](#install) · [Features](#features) · [Privacy](#privacy) · [Troubleshooting](#troubleshooting)
 
-<img src="docs/preview.png" width="420" alt="LimitDial in dark mode, with sample data">
+<img src="docs/desktop.jpg" width="900" alt="LimitDial on the left side of a Windows desktop">
+
+<sub>Illustrated desktop, sample data.</sub>
 
 </div>
 
@@ -29,7 +31,22 @@ To update, run the new installer over the old one. Your settings and layout are 
 - **Three positions:** call it with Ctrl+Alt+M, keep it in front, or leave it on the desktop
 - **Alerts** when a limit reaches 75% or 90%
 - **24-hour history** and daily data use
+- **Tray icon:** hover it for a quick summary
 - Light and dark theme, English and Indonesian
+
+<div align="center">
+
+<img src="docs/preview.png" width="420" alt="LimitDial up close in dark mode">
+
+**Up close**
+
+<img src="docs/tray.png" width="560" alt="Tooltip over the tray icon with Claude, Codex, CPU, RAM, GPU and network values">
+
+**Hover the tray icon**
+
+<sub>Illustrated taskbar, sample data.</sub>
+
+</div>
 
 ## AI limits
 
