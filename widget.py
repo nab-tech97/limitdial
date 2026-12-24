@@ -31,7 +31,7 @@ WAKE_PATH = os.path.join(DATA, "open-settings")
 QUIT_PATH = os.path.join(DATA, "quit")
 ALERT_PATH = os.path.join(DATA, "alerts.json")
 HIST_PATH = os.path.join(DATA, "history.json")
-VERSION = "0.8.0"
+VERSION = "0.8.1"
 log = logging.getLogger("widget")
 
 # ---------- pengaturan ----------
@@ -410,19 +410,34 @@ def codex_usage():
             rows += [(re.sub(r"(?i)^gpt[-\s]*[\d.]+\s*", "", str(name).replace("-", " ")) or str(name), pct, secs) for label, pct, secs in windows(x.get("rate_limit")) if label == "week"]
     return result(rows, plan=plan_name(j.get("plan_type")))
 
-AGY_ROW = re.compile(r"^(.+?)\s{2,}(Weekly|Five Hour) Limit Remaining\s+([\d.]+)%(?:\s+(\d{4}-\d\d-\d\d \d\d:\d\d(?::\d\d)?)\s*(\S*))?", re.M)
+AGY_ROW = re.compile(r"^(.+?)(?:\t|\s{2,})(Weekly|Five Hour) Limit Remaining\s+([\d.]+)%(?:[ \t]+(\d{4}-\d\d-\d\d[T ]\d\d:\d\d(?::\d\d)?)\s*(\S*))?", re.M)
+
+def agy_left(at):
+    """Detik sampai reset; None kalau belum ada (CLI menulis tahun 1970)."""
+    secs = at.timestamp() - time.time()
+    return secs if secs > 0 else None
 
 def parse_agy(text):
-    """'Gemini Models   Weekly Limit Remaining   100%  2026-12-30 10:35 +07' -> {kelompok model: [(jendela, % terpakai, detik ke reset)]}"""
+    """Keluaran 'agy usage --json' -> {kelompok model: [(jendela, % terpakai, detik ke reset)]}. Teks biasa juga
+    diterima: kolomnya dipisah tab saat dibaca program, tapi dirapikan dengan spasi di terminal."""
     groups = {}
-    for name, span, left, at, zone in AGY_ROW.findall(text):
-        secs = None
-        if at:
-            try:
-                secs = datetime.fromisoformat(at + zone).timestamp() - time.time()
-            except ValueError:                              # zona waktu berupa nama: anggap jam lokal
-                secs = datetime.fromisoformat(at).timestamp() - time.time()
-        groups.setdefault(name, []).append((5 if span == "Five Hour" else "week", 100 - float(left), secs))
+    try:
+        for g in json.loads(text)["command"]["data"]["groups"]:
+            groups[g["name"]] = rows = []
+            for b in g.get("buckets") or []:
+                label, left = {"5h": 5, "weekly": "week"}.get(b.get("window")), b.get("remaining_fraction")
+                if label and left is not None:
+                    at = b.get("reset_time")
+                    rows.append((label, 100 - 100 * float(left), agy_left(datetime.fromisoformat(at)) if at else None))
+    except ValueError:                                      # bukan JSON
+        for name, span, left, at, zone in AGY_ROW.findall(text):
+            secs = None
+            if at:
+                try:
+                    secs = agy_left(datetime.fromisoformat(at + zone))
+                except ValueError:                          # zona waktu berupa nama: anggap jam lokal
+                    secs = agy_left(datetime.fromisoformat(at))
+            groups.setdefault(name, []).append((5 if span == "Five Hour" else "week", 100 - float(left), secs))
     return {k: sorted(v, key=lambda w: w[0] == "week") for k, v in groups.items()}
 
 def find_agy():
@@ -436,18 +451,21 @@ def gemini_usage():
     if not exe:
         return None
     if time.time() < _hold.get("agy", 0):
-        return result(msg="Open Antigravity CLI once")
+        return result(msg="Can't read agy usage")
     try:
-        p = subprocess.run([exe, "usage"], capture_output=True, stdin=subprocess.DEVNULL, timeout=60, cwd=DATA if os.path.isdir(DATA) else None,
+        p = subprocess.run([exe, "usage", "--json"], capture_output=True, stdin=subprocess.DEVNULL, timeout=60, cwd=DATA if os.path.isdir(DATA) else None,
                            env={**os.environ, "AGY_CLI_DISABLE_AUTO_UPDATE": "true"}, creationflags=0x08000000 if IS_WIN else 0)
     except (OSError, subprocess.SubprocessError):
         return result(msg="Can't connect", temp=True)
-    groups = parse_agy(p.stdout.decode("utf-8", "replace"))
+    try:
+        groups = parse_agy(p.stdout.decode("utf-8", "replace"))
+    except (KeyError, TypeError, AttributeError):
+        groups = {}
     rows = next((v for k, v in groups.items() if "gemini" in k.lower()), None)
-    if not rows:                                            # kemungkinan belum login: jangan dicoba terus di belakang layar
-        log.warning("agy usage tidak memuat limit Gemini (kode %s)", p.returncode)
-        _hold["agy"] = time.time() + 6 * 3600
-        return result(msg="Open Antigravity CLI once")
+    if rows is None:                                        # belum login, atau format CLI berubah
+        log.warning("agy usage tidak terbaca (kode %s, %d huruf)", p.returncode, len(p.stdout))
+        _hold["agy"] = time.time() + 900
+        return result(msg="Can't read agy usage")
     return result(rows)
 
 def safe(fn):

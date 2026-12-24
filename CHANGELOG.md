@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1
+
+- Fixed: the Gemini card showed no limits although the Antigravity CLI was installed and signed in
+
 ## 0.8.0
 
 - Game overlay: FPS, CPU, GPU and temperature, VRAM, RAM, Claude and Codex in a corner of the screen. Off by default; turn it on in Settings > Game overlay. It works over borderless and windowed games, not in exclusive fullscreen.

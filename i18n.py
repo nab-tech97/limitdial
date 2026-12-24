@@ -28,7 +28,7 @@ ID = {
 }
 ID.update({
     "{0}, weekly": "{0}, mingguan", "Weekly limit": "Limit mingguan", "{0}-hour limit": "Limit {0} jam",
-    "{0} weekly limit": "Limit mingguan {0}", "Limit reached": "Limit habis", "Estimating…": "Menghitung…", "Not used yet": "Belum dipakai", "Open Antigravity CLI once": "Buka Antigravity CLI sekali",
+    "{0} weekly limit": "Limit mingguan {0}", "Limit reached": "Limit habis", "Estimating…": "Menghitung…", "Not used yet": "Belum dipakai", "Can't read agy usage": "agy usage tidak terbaca",
     "Runs out around {0}": "Habis sekitar {0}", "Enough until reset": "Cukup sampai reset", "Enough": "Cukup", "Out {0}": "Habis {0}",
     "Mon": "Sen", "Tue": "Sel", "Wed": "Rab", "Thu": "Kam", "Fri": "Jum", "Sat": "Sab", "Sun": "Min",
     "{0}% used": "terpakai {0}%", "{0} limit running low": "Limit {0} hampir habis",

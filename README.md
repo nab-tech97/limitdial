@@ -91,7 +91,8 @@ Turn it on in **Settings > Game overlay**. It appears by itself over a fullscree
 | Problem | Try this |
 | --- | --- |
 | "Not signed in" on an AI card | Open that tool once and sign in, then press refresh |
-| Gemini shows only a button | Install the Antigravity CLI and check that `agy usage` works |
+| Gemini shows only a button | Install the Antigravity CLI and sign in |
+| "Can't read agy usage" on the Gemini card | Run `agy usage` in a terminal. If it shows your limits, update the CLI, then press refresh |
 | The widget disappeared | Click its icon near the clock, or press Ctrl+Alt+M |
 | The overlay does not show in a game | Set the game to borderless or windowed |
 
