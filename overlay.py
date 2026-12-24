@@ -14,9 +14,9 @@ IS_WIN = os.name == "nt"
 KEYS = {"o": "Ctrl+Alt+O", "p": "Ctrl+Alt+P"}
 CORNERS = {"kiri_atas": "Top left", "kanan_atas": "Top right", "kiri_bawah": "Bottom left", "kanan_bawah": "Bottom right"}
 LINES = {"cpu": ("CPU", "#35c9d6"), "gpu": ("GPU", "#3ddc5a"), "vram": ("VRAM", "#3ddc5a"), "ram": ("RAM", "#ffa51f"),
-         "claude": ("Claude", "#e8835f"), "codex": ("Codex", "#8f9bff")}
+         "claude": ("Claude", "#e8835f"), "codex": ("Codex", "#8f9bff"), "gemini": ("Gemini", "#4fa3ff")}
 NAMES = {"fps": ("FPS", "#ffd84d"), **LINES}
-AI = ("claude", "codex")
+AI = ("claude", "codex", "gemini")
 STEP, PAD_X, PAD_Y, SPLIT, EDGE = 23, 15, 11, 15, 16
 
 def lines(pc, ai, shown, until, rate=None):

@@ -47,6 +47,10 @@ To update, run the new installer over the old one. Your settings and layout are 
 
 <sub>Illustrated taskbar, sample data.</sub>
 
+<img src="docs/settings.png" width="820" alt="Settings: general, position, appearance, cards, game overlay, notifications and data">
+
+**Settings**
+
 </div>
 
 ## AI limits

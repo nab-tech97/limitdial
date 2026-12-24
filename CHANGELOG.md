@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.2
+
+- The game overlay shows Gemini too, as soon as its limit can be read. Turn the line off in Settings > Game overlay.
+
 ## 0.8.1
 
 - Fixed: the Gemini card showed no limits although the Antigravity CLI was installed and signed in
