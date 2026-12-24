@@ -327,8 +327,7 @@ class SettingsWindow(QWidget):
 
         self.section("Game overlay")
         over = w.overlay
-        self.row("Show over fullscreen games", self.switch(over.enabled(), self.overlay_on, tr("Show over fullscreen games")),
-                 "For borderless games. Fullscreen videos can trigger it too")
+        self.row("Show overlay", self.switch(over.enabled(), self.overlay_on, tr("Show overlay")), "Over every app and borderless games")
         if over.enabled():
             key = over.key()
             self.row("Show or hide", self.segmented([("off", tr("Off"))] + list(a.OVER_KEYS.items()), key if key in a.OVER_KEYS else "off",
@@ -338,7 +337,7 @@ class SettingsWindow(QWidget):
                                               lambda v: self.pick({("overlay", "posisi"): v})))
             self.row("Overlay size", self.slider(("overlay", "ukuran"), 80, 200, 5, a.num("overlay", "ukuran", 100, 80, 200), int))
             if over.fps_ok:
-                self.row("FPS", self.switch(over.fps_on(), lambda v: self.w.apply({("overlay", "fps"): "ya" if v else "tidak"}), "FPS"))
+                self.row("FPS", self.switch(over.fps_on(), lambda v: self.w.apply({("overlay", "fps"): "ya" if v else "tidak"}), "FPS"), "Only in fullscreen")
             else:
                 done = a.opt("overlay", "fps_izin", "") == "ya"
                 b = QPushButton(tr("Allow"))

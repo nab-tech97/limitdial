@@ -31,7 +31,7 @@ WAKE_PATH = os.path.join(DATA, "open-settings")
 QUIT_PATH = os.path.join(DATA, "quit")
 ALERT_PATH = os.path.join(DATA, "alerts.json")
 HIST_PATH = os.path.join(DATA, "history.json")
-VERSION = "0.8.2"
+VERSION = "0.8.3"
 log = logging.getLogger("widget")
 
 # ---------- pengaturan ----------

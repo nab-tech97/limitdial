@@ -2,7 +2,7 @@
 # Membuat dist/LimitDial-Setup.exe dari Linux. Butuh: nsis, gcc-mingw-w64-x86-64, python3.12, pip, unzip.
 # Pakai: build/build.sh <folder kerja sementara>
 set -euo pipefail
-cd "$(dirname "$0")"; SRC=$(cd .. && pwd); WORK=${1:?folder kerja}; PY=3.12.10; QT=6.8.3; VERSION=0.8.2
+cd "$(dirname "$0")"; SRC=$(cd .. && pwd); WORK=${1:?folder kerja}; PY=3.12.10; QT=6.8.3; VERSION=0.8.3
 mkdir -p "$WORK/whl" "$SRC/dist"; ST=$WORK/stage; rm -rf "$ST"; mkdir -p "$ST/app" "$ST/lib"
 [ -f "$WORK/python.nupkg" ] || curl -sfL -o "$WORK/python.nupkg" https://api.nuget.org/v3-flatcontainer/python/$PY/python.$PY.nupkg
 [ -f "$WORK/PresentMon.exe" ] || curl -sfL -o "$WORK/PresentMon.exe" https://github.com/GameTechDev/PresentMon/releases/download/v2.3.1/PresentMon-2.3.1-x64.exe

@@ -76,11 +76,11 @@ The Gemini card shows your **Antigravity** limit, not the gemini.google.com chat
 
 </div>
 
-Turn it on in **Settings > Game overlay**. It appears by itself over a fullscreen game, and Ctrl+Alt+O shows or hides it.
+Turn it on in **Settings > Game overlay**. It stays in a corner over every app, and Ctrl+Alt+O hides or shows it.
 
 - It works over **borderless and windowed** games. It does not appear in exclusive fullscreen.
 - It is a normal click-through window. Nothing is injected into the game.
-- Fullscreen videos can trigger it too.
+- The FPS line shows only while an app is fullscreen.
 - **FPS** is read with [Intel PresentMon](https://github.com/GameTechDev/PresentMon) and needs admin approval once. The **Allow** button adds your Windows account to the built-in *Performance Log Users* group. Sign out and in once to finish. To undo it, remove your account from that group. The rest of the overlay works without this.
 
 ## Privacy

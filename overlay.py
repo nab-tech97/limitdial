@@ -1,4 +1,4 @@
-"""Overlay kecil di atas game: jendela biasa yang selalu di depan dan tembus klik. Tidak menyentuh proses game."""
+"""Overlay kecil di atas semua aplikasi, termasuk game: jendela biasa yang selalu di depan dan tembus klik. Tidak menyentuh proses game."""
 import logging, os, threading
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal
@@ -49,7 +49,7 @@ class Overlay(QWidget):
         self.setWindowTitle("LimitDial Overlay")
         self.w, self.api = w, api
         self.rows, self.cols, self.k = [], (0, 0, 0), 1
-        self.active, self.forced, self.game, self.hot_ok = False, None, None, True
+        self.active, self.hidden, self.game, self.hot_ok = False, False, None, True
         self.meter, self.fps_ok, self.asking = fps.Meter(), fps.allowed(), False
         self.granted.connect(self.on_granted)
         self.timer = QTimer(self, interval=700, timeout=self.watch)
@@ -100,7 +100,7 @@ class Overlay(QWidget):
         """Pengaturan berubah."""
         active = self.enabled()
         if active != self.active:
-            self.active, self.forced = active, None
+            self.active, self.hidden = active, False
             (self.timer.start if active else self.timer.stop)()
         self.hotkey.set(self.key() if active else "")
         self.k = self.api.num("overlay", "ukuran", 100, 80, 200) / 100
@@ -112,28 +112,27 @@ class Overlay(QWidget):
             self.w.win.rebuild()
 
     # --- muncul dan hilang ---
-    def auto(self):
-        """Muncul sendiri saat ada layar penuh, atau selama Settings terbuka supaya hasil pengaturannya kelihatan."""
-        win = self.w.win
-        return bool(self.game or win and win.isVisible() and not win.isMinimized())
-
     def toggle(self):
+        """Pintasan: sembunyikan atau tampilkan sampai ditekan lagi."""
         if self.active:
-            want = not self.isVisible()
-            self.forced = None if want == self.auto() else want
+            self.hidden = not self.hidden
             self.watch()
 
     def watch(self):
-        self.game = fullscreen_at() if self.active else None
-        want = self.active and (self.auto() if self.forced is None else self.forced)
-        h = foreground() if want and self.fps_on() and (self.game or self.forced) else 0
+        game, self.game = self.game, fullscreen_at() if self.active else None
+        if self.game != game:
+            self.hide()                 # game mulai atau selesai: dipasang ulang supaya pasti di depan
+        want = self.active and not self.hidden
+        h = foreground() if want and self.fps_on() and self.game else 0        # FPS hanya saat layar penuh
         self.meter.watch(pid_of(h) if h else None)
+        old = self.rows
         self.rows = lines(self.w.pc, self.w.ai, self.shown(), self.api.fmt_until, self.meter.value()) if want else []
         if not self.rows:
             return self.hide()
         self.arrange()
         self.show()
-        self.update()
+        if self.rows != old:
+            self.update()
         if IS_WIN:
             place(int(self.winId()), True)          # game bisa ikut memasang dirinya selalu di atas
 
@@ -159,7 +158,8 @@ class Overlay(QWidget):
         size = round(w * self.k), round(h * self.k)
         if (self.width(), self.height()) != size:
             self.setFixedSize(*size)
-        g = self.target().geometry()
+        s = self.target()
+        g = s.geometry() if self.game else s.availableGeometry()       # di luar game: jangan menutupi taskbar
         corner = self.corner()
         x = g.left() + EDGE if corner.startswith("kiri") else g.left() + g.width() - EDGE - size[0]
         y = g.top() + EDGE if corner.endswith("atas") else g.top() + g.height() - EDGE - size[1]

@@ -66,8 +66,8 @@ ID.update({
     "Simple shows only the percentage and time left": "Ringkas hanya menampilkan persen dan sisa waktu",
 })
 ID.update({
-    "Game overlay": "Overlay game", "Show over fullscreen games": "Tampilkan di atas game layar penuh",
-    "For borderless games. Fullscreen videos can trigger it too": "Untuk game borderless. Video layar penuh juga bisa memicunya",
+    "Game overlay": "Overlay game", "Show overlay": "Tampilkan overlay",
+    "Over every app and borderless games": "Di atas semua aplikasi dan game borderless", "Only in fullscreen": "Hanya saat layar penuh",
     "Allow": "Izinkan", "Needs admin approval once, then sign out and in": "Perlu izin admin sekali, lalu keluar dan masuk lagi",
     "Sign out of Windows once to finish": "Keluar dari Windows sekali untuk menyelesaikan",
     "Show or hide": "Tampil atau sembunyi", "Corner": "Sudut", "Overlay size": "Ukuran overlay",

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.3
+
+- The overlay now stays on over every app, not only fullscreen games. Ctrl+Alt+O hides it until you press it again.
+- The FPS line shows only while an app is fullscreen
+
 ## 0.8.2
 
 - The game overlay shows Gemini too, as soon as its limit can be read. Turn the line off in Settings > Game overlay.
