@@ -28,7 +28,7 @@ To update, run the new installer over the old one. Your settings and layout are 
 - **AI limits:** 5-hour and weekly usage, reset times, and an estimate of when you will run out
 - **PC stats:** CPU, GPU and temperature, RAM, every drive, network name and speed
 - **Your layout:** press and hold to drag, resize or remove cards
-- **Three positions:** call it with Ctrl+Alt+M, keep it in front, or leave it on the desktop
+- **Three positions:** call it with Ctrl+Alt+M, keep it in front, or leave it on the desktop. Click it to bring it above other windows.
 - **Alerts** when a limit reaches 75% or 90%, and when it is back
 - **History:** PC load over 24 hours, weekly limit used per day, and data use
 - **Overlay:** FPS, PC stats and AI limits in a corner of the screen, over any app or game, off by default

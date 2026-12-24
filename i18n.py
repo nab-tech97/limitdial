@@ -51,14 +51,14 @@ ID.update({
 })
 ID.update({
     "Call when needed": "Panggil saat perlu", "Always in front": "Selalu di depan", "On the desktop": "Di desktop",
-    "Stays behind until you click its icon near the clock or press {0}": "Di belakang sampai ikonnya di dekat jam diklik atau {0} ditekan",
+    "Stays behind until you click it, its icon near the clock, or press {0}": "Di belakang sampai widget atau ikonnya di dekat jam diklik, atau {0} ditekan",
     "Slightly see-through, clear when you point at it": "Agak transparan, jelas saat mouse di atasnya",
-    "Always behind your other windows": "Selalu di belakang jendela lain",
+    "Stays behind until you click it": "Di belakang sampai diklik", "Comes forward when you click it": "Maju saat diklik",
     "Where should the widget stay?": "Widget mau ditaruh di mana?", "You can change this later in Settings": "Bisa diganti kapan saja di Pengaturan",
     "Recommended": "Disarankan", "The widget is here when you need it": "Widget siap dipanggil",
     "Click this icon or press {0}. Click anywhere else to send it back.": "Klik ikon ini atau tekan {0}. Klik di tempat lain untuk mengembalikannya.",
     "Position": "Posisi", "Keep the widget": "Letak widget", "Call": "Dipanggil", "In front": "Di depan", "Desktop": "Di desktop",
-    "Comes forward when you call it": "Maju saat dipanggil", "Hides during fullscreen games and videos": "Sembunyi saat game atau video layar penuh",
+    "Comes forward when you click or call it": "Maju saat diklik atau dipanggil", "Hides during fullscreen games and videos": "Sembunyi saat game atau video layar penuh",
     "Shortcut": "Pintasan", "Works in any app": "Berlaku di semua aplikasi", "Used by another app, pick the other one": "Dipakai aplikasi lain, pilih yang satunya",
     "Opacity in front": "Kepekatan di depan", "Clear when you point at it": "Jelas saat mouse di atasnya",
     "Point at it for details, click to call the widget": "Arahkan mouse untuk info, klik untuk memanggil widget",
@@ -68,7 +68,7 @@ ID.update({
     "Simple shows only the percentage and time left": "Ringkas hanya menampilkan persen dan sisa waktu",
 })
 ID.update({
-    "Overlay": "Overlay", "Show overlay": "Tampilkan overlay",
+    "Overlay": "Overlay", "Background opacity": "Kepekatan latar", "The numbers stay clear": "Angkanya tetap jelas", "Show overlay": "Tampilkan overlay",
     "Over every app and borderless games": "Di atas semua aplikasi dan game borderless", "Only in fullscreen": "Hanya saat layar penuh",
     "Allow": "Izinkan", "Needs admin approval once, then sign out and in": "Perlu izin admin sekali, lalu keluar dan masuk lagi",
     "Sign out of Windows once to finish": "Keluar dari Windows sekali untuk menyelesaikan",

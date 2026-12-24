@@ -49,7 +49,7 @@ class Overlay(QWidget):
         self.setAttribute(Qt.WA_ShowWithoutActivating)
         self.setWindowTitle("LimitDial Overlay")
         self.w, self.api = w, api
-        self.rows, self.cols, self.k = [], (0, 0, 0), 1
+        self.rows, self.cols, self.k, self.back = [], (0, 0, 0), 1, 179
         self.active, self.hidden, self.game, self.hot_ok = False, False, None, True
         self.meter, self.fps_ok, self.asking = fps.Meter(), fps.allowed(), False
         self.granted.connect(self.on_granted)
@@ -105,6 +105,8 @@ class Overlay(QWidget):
             (self.timer.start if active else self.timer.stop)()
         self.hotkey.set(self.key() if active else "")
         self.k = self.api.num("overlay", "ukuran", 100, 80, 200) / 100
+        self.back = round(255 * self.api.num("overlay", "transparansi", .7, .2, 1))      # latarnya saja: angka tetap jelas
+        self.update()
         self.watch()
 
     def on_hotkey(self, ok):
@@ -187,7 +189,7 @@ class Overlay(QWidget):
         p.scale(self.k, self.k)
         w, h = self.width() / self.k, self.height() / self.k
         p.setPen(Qt.NoPen)
-        p.setBrush(QColor(20, 21, 25, 184))
+        p.setBrush(QColor(20, 21, 25, self.back))
         p.drawRoundedRect(QRectF(0, 0, w, h), 10, 10)
         f, bold = self.fonts()
         y, split = PAD_Y + 16.5, self.split()

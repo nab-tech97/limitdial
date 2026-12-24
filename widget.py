@@ -714,9 +714,9 @@ def animations_on():
     return bool(v.value)
 
 # tempat widget: nama, penjelasan
-MODES = {"panggil": ("Call when needed", "Stays behind until you click its icon near the clock or press {0}"),
+MODES = {"panggil": ("Call when needed", "Stays behind until you click it, its icon near the clock, or press {0}"),
          "depan": ("Always in front", "Slightly see-through, clear when you point at it"),
-         "desktop": ("On the desktop", "Always behind your other windows")}
+         "desktop": ("On the desktop", "Stays behind until you click it")}
 
 class Widget(QWidget):
     net_ready = Signal(object)
@@ -739,7 +739,7 @@ class Widget(QWidget):
         migrate()
         self.ndisk = len(shown_drives(list_drives())) or 1
         self.pc_wake = threading.Event()
-        self.hits, self.drag, self.moved = {}, None, False
+        self.hits, self.drag, self.moved, self.rose = {}, None, False, False
         self.edit, self.held, self.grab_off, self.pressed = False, None, None, None
         self.rz = self.zoom = self.edge = None        # tarik ukuran kartu, tarik ukuran widget, sisi yang disorot
         self.cards, self.panels, self.tray, self.cache = {}, [], [], {}
@@ -949,10 +949,10 @@ class Widget(QWidget):
     # --- di depan atau di belakang jendela lain ---
     def apply_mode(self):
         m = opt("tampilan", "mode", "")
-        self.mode = m if m in MODES else None               # None = belum memilih: tampil di depan dengan pilihannya
+        old, self.mode = self.mode, m if m in MODES else None               # None = belum memilih: tampil di depan dengan pilihannya
         self.hotkey.set(opt("tampilan", "pintasan", "m").lower() if self.mode == "panggil" else "")
         if self.mode != "panggil":
-            self.summoned = False
+            self.summoned = self.summoned and self.mode == "desktop" == old      # yang dinaikkan dengan klik tetap di depan
         elif self.win and self.win.isVisible() and not self.summoned:
             return self.summon()                            # sedang diatur: hasilnya harus kelihatan
         self.layer()
@@ -2057,6 +2057,15 @@ class Widget(QWidget):
                 self.ai_wake.set()
             self.relayout()
 
+    def rise(self):
+        """Widget diklik: naik ke atas jendela lain, seperti jendela biasa. True kalau tadinya di belakang."""
+        if self.front:
+            if self.windowHandle():
+                place(int(self.winId()), True)
+            return False
+        self.summon()
+        return True
+
     def mousePressEvent(self, e):
         if e.button() != Qt.LeftButton:
             return
@@ -2132,6 +2141,7 @@ class Widget(QWidget):
             self.move(g - self.drag)
 
     def mouseReleaseEvent(self, e):
+        self.rose = self.rise()             # bukan saat ditekan: mengubah lapisan jendela saat itu menghilangkan lepasan tombolnya
         if e.button() != Qt.LeftButton:
             return
         self.press_timer.stop()
@@ -2164,7 +2174,7 @@ class Widget(QWidget):
                 self.act(self.pressed)
         elif self.edit:
             self.set_edit(False)            # ketuk area kosong = selesai, seperti di HP
-        elif self.history_card(self.point(e)):
+        elif self.history_card(self.point(e)) and not self.rose:       # klik pertama hanya menaikkan widget
             self.open_history()
 
     def contextMenuEvent(self, e):

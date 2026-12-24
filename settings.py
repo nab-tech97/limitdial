@@ -250,8 +250,8 @@ class SettingsWindow(QWidget):
         self.section("Position")
         self.row("Keep the widget", self.segmented([("panggil", tr("Call")), ("depan", tr("In front")), ("desktop", tr("Desktop"))], w.mode,
                                                    lambda v: self.pick({("tampilan", "mode"): v}, True)),
-                 {"panggil": "Comes forward when you call it", "depan": "Hides during fullscreen games and videos"}.get(
-                     w.mode, "Always behind your other windows"))
+                 {"panggil": "Comes forward when you click or call it", "depan": "Hides during fullscreen games and videos"}.get(
+                     w.mode, "Comes forward when you click it"))
         if w.mode == "panggil":
             key = a.opt("tampilan", "pintasan", "m").lower()
             self.row("Shortcut", self.segmented([("off", tr("Off"))] + list(a.KEYS.items()), key if key in a.KEYS else "off",
@@ -336,6 +336,8 @@ class SettingsWindow(QWidget):
             self.row("Corner", self.segmented([(k, tr(v)) for k, v in a.CORNERS.items()], over.corner(),
                                               lambda v: self.pick({("overlay", "posisi"): v})))
             self.row("Overlay size", self.slider(("overlay", "ukuran"), 80, 200, 5, a.num("overlay", "ukuran", 100, 80, 200), int))
+            self.row("Background opacity", self.slider(("overlay", "transparansi"), 20, 100, 5,
+                                                       a.num("overlay", "transparansi", .7, .2, 1) * 100, lambda v: v / 100), "The numbers stay clear")
             if over.fps_ok:
                 self.row("FPS", self.switch(over.fps_on(), lambda v: self.w.apply({("overlay", "fps"): "ya" if v else "tidak"}), "FPS"), "Only in fullscreen")
             else:

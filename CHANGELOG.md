@@ -7,6 +7,8 @@
 - AI numbers in the overlay turn orange at 75% and red at 90%
 - Notification when a limit that was nearly used up has reset. Turn it off in Settings > Notifications.
 - History has a 7-day view: how much of the weekly limit you used each day. It starts counting from this version.
+- Click the widget to bring it above other windows. Click anywhere else to send it back.
+- Background opacity for the overlay in Settings > Overlay
 - The Gemini card reads its limit right after you turn it on
 
 ## 0.8.2
