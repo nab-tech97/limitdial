@@ -31,7 +31,8 @@ ID.update({
     "{0} weekly limit": "Limit mingguan {0}", "Limit reached": "Limit habis", "Estimating…": "Menghitung…", "Not used yet": "Belum dipakai", "Can't read agy usage": "agy usage tidak terbaca",
     "Runs out around {0}": "Habis sekitar {0}", "Enough until reset": "Cukup sampai reset", "Enough": "Cukup", "Out {0}": "Habis {0}",
     "Mon": "Sen", "Tue": "Sel", "Wed": "Rab", "Thu": "Kam", "Fri": "Jum", "Sat": "Sab", "Sun": "Min",
-    "{0}% used": "terpakai {0}%", "{0} limit running low": "Limit {0} hampir habis",
+    "{0}% used": "terpakai {0}%", "{0} limit running low": "Limit {0} hampir habis", "{0} limit is back": "Limit {0} sudah pulih",
+    "When a low limit resets": "Saat limit yang hampir habis pulih", "Only if it was above 75%": "Hanya kalau tadinya di atas 75%",
     "Notifications": "Notifikasi", "When an AI limit reaches": "Saat limit AI mencapai", "Off": "Mati",
     "Send a test": "Kirim tes", "Check that Windows shows them": "Cek apakah muncul di Windows",
     "Notifications are working": "Notifikasi berfungsi",
@@ -39,7 +40,8 @@ ID.update({
     "Checking too often can get blocked for an hour": "Terlalu sering bisa diblokir sampai 1 jam",
 })
 ID.update({
-    "History": "Riwayat", "Last 24 hours and data used": "24 jam terakhir dan pemakaian data",
+    "History": "Riwayat", "24 hours, 7 days and data used": "24 jam, 7 hari, dan data terpakai", "24 hours": "24 jam", "7 days": "7 hari",
+    "Weekly limit used per day": "Limit mingguan terpakai per hari", "in 7 days": "dalam 7 hari",
     "Icon near the clock": "Ikon di dekat jam", "Point at it for details, click for History": "Arahkan mouse untuk info, klik untuk Riwayat",
     "week {0}%": "minggu {0}%", "resets {0}": "reset {0}",
     "highest temp {0}°C": "suhu tertinggi {0}°C", "max {0}": "maks {0}", "average {0}": "rata-rata {0}",
@@ -66,7 +68,7 @@ ID.update({
     "Simple shows only the percentage and time left": "Ringkas hanya menampilkan persen dan sisa waktu",
 })
 ID.update({
-    "Game overlay": "Overlay game", "Show overlay": "Tampilkan overlay",
+    "Overlay": "Overlay", "Show overlay": "Tampilkan overlay",
     "Over every app and borderless games": "Di atas semua aplikasi dan game borderless", "Only in fullscreen": "Hanya saat layar penuh",
     "Allow": "Izinkan", "Needs admin approval once, then sign out and in": "Perlu izin admin sekali, lalu keluar dan masuk lagi",
     "Sign out of Windows once to finish": "Keluar dari Windows sekali untuk menyelesaikan",

@@ -17,6 +17,7 @@ LINES = {"cpu": ("CPU", "#35c9d6"), "gpu": ("GPU", "#3ddc5a"), "vram": ("VRAM", 
          "claude": ("Claude", "#e8835f"), "codex": ("Codex", "#8f9bff"), "gemini": ("Gemini", "#4fa3ff")}
 NAMES = {"fps": ("FPS", "#ffd84d"), **LINES}
 AI = ("claude", "codex", "gemini")
+WARN = ((90, "#ff6259"), (75, "#ff9f0a"))        # limit AI hampir habis: warna angkanya
 STEP, PAD_X, PAD_Y, SPLIT, EDGE = 23, 15, 11, 15, 16
 
 def lines(pc, ai, shown, until, rate=None):
@@ -197,8 +198,9 @@ class Overlay(QWidget):
                 p.drawLine(QPointF(PAD_X, line), QPointF(w - PAD_X, line))
                 y += SPLIT
             name, col = NAMES[k]
+            main = next((c for n, c in WARN if k in AI and int(value[:-1]) >= n), "#ffffff")
             x = PAD_X
-            for font, color, s, step in ((bold, col, name, self.cols[0]), (bold, "#ffffff", value, self.cols[1]), (f, "#d5d8de", note, 0)):
+            for font, color, s, step in ((bold, col, name, self.cols[0]), (bold, main, value, self.cols[1]), (f, "#d5d8de", note, 0)):
                 p.setFont(font)
                 p.setPen(QColor(color))
                 p.drawText(QPointF(x, y), s)

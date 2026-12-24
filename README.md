@@ -29,9 +29,9 @@ To update, run the new installer over the old one. Your settings and layout are 
 - **PC stats:** CPU, GPU and temperature, RAM, every drive, network name and speed
 - **Your layout:** press and hold to drag, resize or remove cards
 - **Three positions:** call it with Ctrl+Alt+M, keep it in front, or leave it on the desktop
-- **Alerts** when a limit reaches 75% or 90%
-- **24-hour history** and daily data use
-- **Game overlay:** FPS, PC stats and AI limits in a corner of your game, off by default
+- **Alerts** when a limit reaches 75% or 90%, and when it is back
+- **History:** PC load over 24 hours, weekly limit used per day, and data use
+- **Overlay:** FPS, PC stats and AI limits in a corner of the screen, over any app or game, off by default
 - **Tray icon:** hover it for a quick summary
 - Light and dark theme, English and Indonesian
 
@@ -47,7 +47,7 @@ To update, run the new installer over the old one. Your settings and layout are 
 
 <sub>Illustrated taskbar, sample data.</sub>
 
-<img src="docs/settings.png" width="820" alt="Settings: general, position, appearance, cards, game overlay, notifications and data">
+<img src="docs/settings.png" width="820" alt="Settings: general, position, appearance, cards, overlay, notifications and data">
 
 **Settings**
 
@@ -66,7 +66,7 @@ The Gemini card shows your **Antigravity** limit, not the gemini.google.com chat
 > [!WARNING]
 > The Claude and Codex cards use **unofficial endpoints** and the sign-in that Claude Code and Codex keep on your PC. They can stop working at any time. Anthropic says this sign-in is meant for [its own apps](https://code.claude.com/docs/en/legal-and-compliance) and may enforce that without notice, so use the Claude card at your own risk. You can turn off any card in Settings > Cards; the widget then stops reading that sign-in.
 
-## Game overlay
+## Overlay
 
 <div align="center">
 
@@ -76,7 +76,7 @@ The Gemini card shows your **Antigravity** limit, not the gemini.google.com chat
 
 </div>
 
-Turn it on in **Settings > Game overlay**. It stays in a corner over every app, and Ctrl+Alt+O hides or shows it.
+Turn it on in **Settings > Overlay**. It stays in a corner over every app, and Ctrl+Alt+O hides or shows it.
 
 - It works over **borderless and windowed** games. It does not appear in exclusive fullscreen.
 - It is a normal click-through window. Nothing is injected into the game.

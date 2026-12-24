@@ -325,7 +325,7 @@ class SettingsWindow(QWidget):
         self.box.addLayout(grid)
         self.lock_last_drive()
 
-        self.section("Game overlay")
+        self.section("Overlay")
         over = w.overlay
         self.row("Show overlay", self.switch(over.enabled(), self.overlay_on, tr("Show overlay")), "Over every app and borderless games")
         if over.enabled():
@@ -363,6 +363,9 @@ class SettingsWindow(QWidget):
         now = a.opt("notifikasi", "batas", "75, 90")
         self.row("When an AI limit reaches", self.segmented([("off", tr("Off")), ("90", "90%"), ("75, 90", "75% + 90%")], now,
                                                             lambda v: self.pick({("notifikasi", "batas"): v})))
+        self.row("When a low limit resets", self.switch(a.opt("notifikasi", "pulih", "ya") == "ya",
+                                                        lambda v: self.pick({("notifikasi", "pulih"): "ya" if v else "tidak"}), tr("When a low limit resets")),
+                 "Only if it was above 75%")
         b = QPushButton(tr("Send a test"))
         b.setCursor(Qt.PointingHandCursor)
         b.clicked.connect(w.test_alert)
@@ -372,7 +375,7 @@ class SettingsWindow(QWidget):
         b = QPushButton(tr("Open"))
         b.setCursor(Qt.PointingHandCursor)
         b.clicked.connect(w.open_history)
-        self.row("History", b, "Last 24 hours and data used")
+        self.row("History", b, "24 hours, 7 days and data used")
         self.row("Refresh PC stats", self.segmented([(n, tr("{0} s", n)) for n in (1, 2, 5, 10)],
                                                     int(a.num("interval", "pc", 2, 1, 60)),
                                                     lambda v: self.pick({("interval", "pc"): v})))

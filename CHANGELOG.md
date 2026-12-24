@@ -4,6 +4,10 @@
 
 - The overlay now stays on over every app, not only fullscreen games. Ctrl+Alt+O hides it until you press it again.
 - The FPS line shows only while an app is fullscreen
+- AI numbers in the overlay turn orange at 75% and red at 90%
+- Notification when a limit that was nearly used up has reset. Turn it off in Settings > Notifications.
+- History has a 7-day view: how much of the weekly limit you used each day. It starts counting from this version.
+- The Gemini card reads its limit right after you turn it on
 
 ## 0.8.2
 

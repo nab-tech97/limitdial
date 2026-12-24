@@ -1,4 +1,4 @@
-"""Riwayat 24 jam dan total pemakaian data: penyimpanan (History) dan jendelanya (HistoryWindow)."""
+"""Riwayat 24 jam, limit mingguan AI per hari, dan total pemakaian data: penyimpanan (History) dan jendelanya (HistoryWindow)."""
 import json, logging, math, os, time
 from collections import deque
 from datetime import date, datetime, timedelta
@@ -15,12 +15,16 @@ log = logging.getLogger("widget")
 DAY = 1440                              # menit
 STEP = 5                                # menit per titik di grafik
 CPU, GPU, TEMP, RAM, UP, DOWN = range(6)
+AI = {"claude": ("Claude", "#e8835f", "#c4532a"), "codex": ("Codex", "#8f9bff", "#5560d8"), "gemini": ("Gemini", "#4fa3ff", "#1a6fd4")}   # warna gelap, terang
+WDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+TABS = 36                               # tinggi pilihan 24 jam / 7 hari
 
 class History:
     """Satu baris per menit: [menit, cpu, gpu, suhu gpu, ram, unggah, unduh] (rata-rata menit itu)."""
     def __init__(self, path):
         self.path, self.saved = path, time.monotonic()
         self.rows, self.days = deque(maxlen=DAY), {}
+        self.used, self.last = {}, {}       # {layanan: {tanggal: % limit mingguan}}, {layanan: [%, reset, jam baca]}
         self.minute, self.sum, self.n = None, [0.0] * 6, [0] * 6
         try:
             with open(path, encoding="utf-8") as f:
@@ -28,6 +32,9 @@ class History:
             now = int(time.time() // 60)
             self.rows.extend(r for r in j["rows"] if len(r) == 7 and now - DAY < r[0] <= now)
             self.days = {str(k): [float(v[0]), float(v[1])] for k, v in j["days"].items()}
+            ai = j.get("ai") or {}
+            self.used = {k: {str(d): float(n) for d, n in v.items()} for k, v in ai.get("used", {}).items() if k in AI}
+            self.last = {k: [float(v[0]), v[1] and float(v[1]), float(v[2])] for k, v in ai.get("last", {}).items() if k in AI}
         except FileNotFoundError:
             pass
         except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError):
@@ -54,6 +61,30 @@ class History:
             t[0] += up
             t[1] += down
 
+    def add_ai(self, ai, now=None):
+        """Catat berapa persen limit mingguan yang terpakai hari ini: selisih dari pembacaan sebelumnya."""
+        now = now or time.time()
+        for k, d in ai.items():
+            week = next((w for w in d["windows"] if w[0] == "week"), None)
+            if k not in AI or not week or d.get("stale"):
+                continue
+            _, pct, reset = week
+            more = 0
+            if k in self.last:
+                was, was_reset, at = self.last[k]
+                fresh = pct < was - 2 or bool(reset and was_reset and abs(reset - was_reset) > 60480)     # limitnya sudah reset
+                if 0 <= now - at <= 86400:      # lebih lama dari sehari: tidak diketahui hari apa terpakainya
+                    more = pct if fresh else max(0, pct - was)
+            day, days = date.fromtimestamp(now).isoformat(), self.used.setdefault(k, {})
+            days[day] = round(days.get(day, 0) + more, 2)
+            self.last[k] = [pct, reset, now]
+
+    def week(self, k, today=None):
+        """-> [(tanggal, % terpakai)] 7 hari terakhir; None = widget tidak berjalan hari itu."""
+        today = today or date.today()
+        days = [today - timedelta(days=n) for n in range(6, -1, -1)]
+        return [(d, self.used.get(k, {}).get(d.isoformat())) for d in days]
+
     def current(self):
         if self.minute is None or not any(self.n):
             return []
@@ -67,9 +98,10 @@ class History:
         self.saved = time.monotonic()
         keep = (date.today() - timedelta(days=400)).isoformat()
         self.days = {k: v for k, v in self.days.items() if k >= keep}
+        self.used = {s: {k: v for k, v in d.items() if k >= keep} for s, d in self.used.items()}
         try:
             with open(self.path + ".tmp", "w", encoding="utf-8") as f:
-                json.dump(dict(rows=list(self.rows) + self.current(), days=self.days), f, separators=(",", ":"))
+                json.dump(dict(rows=list(self.rows) + self.current(), days=self.days, ai=dict(used=self.used, last=self.last)), f, separators=(",", ":"))
             os.replace(self.path + ".tmp", self.path)
         except OSError:
             log.exception("riwayat tidak tersimpan")
@@ -120,11 +152,11 @@ class HistoryWindow(QWidget):
         super().__init__(None, Qt.Window)
         self.w, self.clock = w, clock
         self.at = None                  # titik yang ditunjuk mouse, sama untuk semua grafik
-        self.plots = []
+        self.plots, self.tabs, self.weekly = [], [], False
         self.setMouseTracking(True)
-        self.setMinimumSize(700, 480)
+        self.setMinimumSize(800, 560)
         room = self.screen().availableGeometry()
-        self.resize(min(900, room.width() - 40), min(640, room.height() - 80))
+        self.resize(min(900, room.width() - 40), min(720, room.height() - 80))
         self.move(room.center().x() - self.width() // 2, room.top() + max(30, (room.height() - self.height()) // 2))
         self.retheme()
 
@@ -151,10 +183,95 @@ class HistoryWindow(QWidget):
         self.p.drawRoundedRect(r, 10, 10)
 
     def paintEvent(self, _):
-        h = self.w.history
         self.p = p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         p.fillRect(self.rect(), QColor(self.w.T["shell1"]))
+        self.plots, foot = [], 112
+        self.draw_tabs()
+        top = self.PAD + TABS + self.GAP
+        area = QRectF(self.PAD, top, self.width() - 2 * self.PAD, self.height() - top - self.PAD - foot - self.GAP)
+        (self.seven_days if self.weekly else self.one_day)(area)
+        self.usage(QRectF(self.PAD, self.height() - self.PAD - foot, area.width(), foot))
+        p.end()
+
+    def draw_tabs(self):
+        p, T, x = self.p, self.w.T, self.PAD
+        fm = QFontMetricsF(self.w.font(13, QFont.DemiBold))
+        names = tr("24 hours"), tr("7 days")
+        w = max(fm.horizontalAdvance(s) for s in names) + 36
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(T["track"]))
+        p.drawRoundedRect(QRectF(x, x, 2 * w + 8, TABS), 9, 9)
+        self.tabs = [QRectF(x + 4 + i * w, x + 4, w, TABS - 8) for i in (0, 1)]
+        for i, (r, s) in enumerate(zip(self.tabs, names)):
+            on = i == self.weekly
+            if on:
+                p.setPen(Qt.NoPen)
+                p.setBrush(QColor("#55565b" if T["fg"] == "#f5f5f7" else "#ffffff"))
+                p.drawRoundedRect(r, 7, 7)
+            self.text(r.center().x(), r.center().y() + 4.5, s, 13, "fg" if on else "sub", bold=on, align="c")
+        if self.weekly:
+            self.text(self.width() - x, x + 23, tr("Weekly limit used per day"), 13, "sub", align="r")
+
+    def seven_days(self, area):
+        """Dua kartu per baris, yang ketiga selebar jendela, seperti kartu AI di widget. Skala semuanya sama."""
+        h, G = self.w.history, self.GAP
+        rows = [(k, h.week(k)) for k in AI if self.w.ai_on(k) and any(v is not None for _, v in h.week(k))]
+        if not rows:
+            self.card(area)
+            return self.text(area.center().x(), area.center().y(), tr("The graph fills up while the widget runs"), 13, "sub", align="c")
+        top = max(10, nice_max(max(v or 0 for _, d in rows for _, v in d)))
+        lines = math.ceil(len(rows) / 2)
+        ch, cw = (area.height() - G * (lines - 1)) / lines, (area.width() - G) / 2
+        for i, (k, d) in enumerate(rows):
+            alone = i == len(rows) - 1 and i % 2 == 0
+            self.bars(QRectF(area.x() + i % 2 * (cw + G), area.y() + i // 2 * (ch + G), area.width() if alone else cw, ch), k, d, top)
+
+    def bars(self, r, k, days, top):
+        self.card(r)
+        p, T, n = self.p, self.w.T, len(days)
+        name, dark, light = AI[k]
+        at = self.at if self.at is not None and self.at < n else None
+        x = r.x() + 16
+        self.text(x, r.y() + 26, name, 15, bold=True)
+        d, v = days[at] if at is not None else (None, sum(v or 0 for _, v in days))
+        num = "–" if v is None else "<1%" if 0 < v < 1 else f"{v:.0f}%"
+        self.text(r.right() - 16, r.y() + 26, f"{self.day(d)} {num}" if d else f"{num} " + tr("in 7 days"), 13, "fg" if d else "sub", align="r")
+        g = QRectF(x + 32, r.y() + 58, r.width() - 64, r.height() - 58 - 34)
+        for q in (0, .5, 1):
+            y = g.bottom() - g.height() * q
+            p.setPen(QPen(QColor(T["cardedge"]), 1))
+            p.drawLine(QPointF(g.x(), y), QPointF(g.right(), y))
+            self.text(g.x() - 8, y + 4.5, f"{top * q:g}", 12, "sub", align="r")
+        slot, best = g.width() / n, max(v or 0 for _, v in days)
+        half = min(24, slot * .4) / 2
+        for i, (d, v) in enumerate(days):
+            cx = g.x() + slot * (i + .5)
+            now = i == n - 1
+            self.text(cx, g.bottom() + 19, self.day(d), 12, "fg" if now or i == at else "sub", align="c")
+            if v is None:
+                self.text(cx, g.bottom() - 7, "–", 12, "sub", align="c")
+                continue
+            y = g.bottom() - max(2, g.height() * v / top)
+            c = min(4, (g.bottom() - y) / 2)
+            path = QPainterPath(QPointF(cx - half, g.bottom()))
+            path.lineTo(cx - half, y + c)
+            path.quadTo(cx - half, y, cx - half + c, y)
+            path.lineTo(cx + half - c, y)
+            path.quadTo(cx + half, y, cx + half, y + c)
+            path.lineTo(cx + half, g.bottom())
+            col = QColor(dark if T["fg"] == "#f5f5f7" else light)
+            col.setAlphaF(1 if at is None or i == at else .45)
+            p.fillPath(path, col)
+            if v and (v == best or now or i == at):
+                self.text(cx, y - 6, f"{v:.0f}%" if v >= 1 else "<1%", 12, bold=True, align="c")
+        self.plots.append((g, n, True))
+
+    def day(self, d):
+        return tr("Today") if d == date.today() else tr(WDAYS[d.weekday()])
+
+    def one_day(self, area):
+        h = self.w.history
         end = int(time.time() // 60)
         rows = h.recent()
         S = {c: series(rows, c, end) for c in range(6)}
@@ -169,17 +286,13 @@ class HistoryWindow(QWidget):
         charts.append((tr("Network"), " · ".join(x for x in ("Mbps", net.get("name")) if x),
                        [(S[UP], "dial1", "↑"), (S[DOWN], "dial2", "↓")], fmt_speed, nice_max(top)))
 
-        P, G = self.PAD, self.GAP
-        W, foot = self.width() - 2 * P, 112
+        G, W = self.GAP, area.width()
         lines = math.ceil(len(charts) / 2)
-        ch = (self.height() - 2 * P - foot - G * lines) / lines
+        ch = (area.height() - G * (lines - 1)) / lines
         cw = (W - G) / 2
-        self.plots = []
         for i, c in enumerate(charts):
             alone = i == len(charts) - 1 and i % 2 == 0         # jumlah ganjil: yang terakhir selebar jendela
-            self.chart(QRectF(P + i % 2 * (cw + G), P + i // 2 * (ch + G), W if alone else cw, ch), *c, rows, end)
-        self.usage(QRectF(P, self.height() - P - foot, W, foot))
-        p.end()
+            self.chart(QRectF(area.x() + i % 2 * (cw + G), area.y() + i // 2 * (ch + G), W if alone else cw, ch), *c, rows, end)
 
     def chart(self, r, title, note, lines, fmt, top, rows, end):
         self.card(r)
@@ -245,7 +358,7 @@ class HistoryWindow(QWidget):
                     p.setPen(QPen(QColor(T["card1"]), 2))
                     p.setBrush(QColor(T[col]))
                     p.drawEllipse(QPointF(px(at), py(s[at], j == 1)), 5, 5)
-        self.plots.append((g, n))
+        self.plots.append((g, n, False))
 
     def draw_line(self, s, px, py, zero, col):
         """Garis terputus di waktu PC mati, tidak disambung seolah-olah ada data."""
@@ -295,12 +408,24 @@ class HistoryWindow(QWidget):
     # --- mouse ---
     def mouseMoveEvent(self, e):
         q, at = e.position(), None
-        for g, n in self.plots:
-            if g.adjusted(-6, -10, 6, 10).contains(q):
-                at = max(0, min(n - 1, round((q.x() - g.x()) / g.width() * (n - 1))))
+        for g, n, bars in self.plots:
+            if g.adjusted(-6, -10, 6, 24 if bars else 10).contains(q):
+                f = (q.x() - g.x()) / g.width()
+                at = max(0, min(n - 1, int(f * n) if bars else round(f * (n - 1))))
+        self.setCursor(Qt.PointingHandCursor if any(r.contains(q) for r in self.tabs) else Qt.ArrowCursor)
         if at != self.at:
             self.at = at
             self.update()
+
+    def show_week(self, on):
+        if on != self.weekly:
+            self.weekly, self.at = on, None
+            self.update()
+
+    def mousePressEvent(self, e):
+        for i, r in enumerate(self.tabs):
+            if r.contains(e.position()):
+                self.show_week(bool(i))
 
     def leaveEvent(self, _):
         self.at = None
@@ -309,3 +434,5 @@ class HistoryWindow(QWidget):
     def keyPressEvent(self, e):
         if e.key() == Qt.Key_Escape:
             self.close()
+        elif e.key() in (Qt.Key_Left, Qt.Key_Right):
+            self.show_week(e.key() == Qt.Key_Right)

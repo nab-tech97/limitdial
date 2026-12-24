@@ -455,7 +455,8 @@ def gemini_usage():
     try:
         p = subprocess.run([exe, "usage", "--json"], capture_output=True, stdin=subprocess.DEVNULL, timeout=60, cwd=DATA if os.path.isdir(DATA) else None,
                            env={**os.environ, "AGY_CLI_DISABLE_AUTO_UPDATE": "true"}, creationflags=0x08000000 if IS_WIN else 0)
-    except (OSError, subprocess.SubprocessError):
+    except (OSError, subprocess.SubprocessError) as e:
+        log.warning("agy usage gagal: %s", type(e).__name__)
         return result(msg="Can't connect", temp=True)
     try:
         groups = parse_agy(p.stdout.decode("utf-8", "replace"))
@@ -524,8 +525,11 @@ def tray_tip(pc, ai):
             break
     return tip or "LimitDial"
 
-def new_alerts(ai, seen, levels):
-    """Peringatan yang belum pernah dikirim untuk jendela limit ini. seen diperbarui. -> [(layanan, jenis, persen, reset)]"""
+LOW = 75                        # mulai persen ini sebuah limit dianggap hampir habis
+
+def new_alerts(ai, seen, levels, back=None):
+    """Peringatan yang belum pernah dikirim untuk jendela limit ini. seen diperbarui. -> [(layanan, jenis, persen, reset)]
+    back (daftar) diisi limit yang tadinya hampir habis (LOW ke atas) dan sekarang sudah reset."""
     out = []
     for service, d in ai.items():
         if d.get("stale"):
@@ -534,13 +538,16 @@ def new_alerts(ai, seen, levels):
             key = f"{service}:{kind}"
             old = seen.get(key) or {}
             level, was = old.get("level", 0), old.get("reset")
+            top = max(level, old.get("top", 0))
             # jendela baru: jam reset bergeser jauh, atau (tanpa jam reset) angkanya turun
-            if (abs(reset - was) > window_span(kind) * .1) if reset and was else pct < level - 10:
-                level = 0
+            if (abs(reset - was) > window_span(kind) * .1) if reset and was else pct < top - 10:
+                if back is not None and top >= LOW > pct and not any(k == "week" and p >= 100 for k, p, _ in d["windows"]):
+                    back.append((service, kind, pct, reset))
+                level = top = 0
             hit = max((n for n in levels if pct >= n), default=0)
             if hit > level:
                 out.append((service, kind, pct, reset))
-            seen[key] = dict(level=max(hit, level), reset=reset or was)
+            seen[key] = dict(level=max(hit, level), reset=reset or was, top=max(top, round(pct)))
     return out
 
 # ---------- UI (satuan desain = piksel pada ukuran 100%) ----------
@@ -884,8 +891,12 @@ class Widget(QWidget):
             self.relayout()
         self.alert()
         self.update_tray()
+        self.history.add_ai(self.ai)
         self.overlay.refresh()
         self.refresh()
+
+    def ai_on(self, key):
+        return on(key)
 
     def check_settings(self):
         try:
@@ -894,7 +905,7 @@ class Widget(QWidget):
             m = 0
         if m != self.mtime:
             self.mtime = m
-            before = opt("interval", "ai", "")
+            before, had = opt("interval", "ai", ""), [k for k in AI if on(k)]
             try:
                 load_cfg()
             except (configparser.Error, UnicodeDecodeError):
@@ -903,7 +914,8 @@ class Widget(QWidget):
             self.order, self.size, self.tall = parse_order([opt("susunan", "panel1", ""), opt("susunan", "panel2", "")])
             self.relayout(snap=True)
             self.overlay.sync()
-            if before != opt("interval", "ai", "") or any(on(k) and k not in self.ai for k in AI[:2]):
+            if before != opt("interval", "ai", "") or any(on(k) and (k not in had or k in AI[:2] and k not in self.ai) for k in AI):
+                _hold.pop("agy", None)
                 self.ai_wake.set()
         T = THEMES[theme_name()]
         if T is not getattr(self, "T", None):
@@ -1864,19 +1876,22 @@ class Widget(QWidget):
         except (OSError, ValueError):
             seen = {}
         before = json.dumps(seen)
-        new = new_alerts(self.ai, seen, levels)
+        back = []
+        new = new_alerts(self.ai, seen, levels, back)
         if json.dumps(seen) != before:
             try:
                 with open(ALERT_PATH, "w", encoding="utf-8") as f:
                     json.dump(seen, f)
             except OSError:
                 log.exception("status notifikasi tidak tersimpan")
-        if new:
+        for title, new in (("{0} limit is back", back if opt("notifikasi", "pulih", "ya") == "ya" else []), ("{0} limit running low", new)):
+            if not new:
+                continue
             line = lambda a: (f"{limit_name(a[1])}: " + tr("{0}% used", round(a[2]))
                               + (" · " + tr("Resets {0}", fmt_at(a[3])) if a[3] else ""))
             names = list(dict.fromkeys(CARDS[a[0]][0] for a in new))
             body = "\n".join((CARDS[a[0]][0] + " · " if len(names) > 1 else "") + line(a) for a in new)
-            self.notify(tr("{0} limit running low", " + ".join(names)), body)
+            self.notify(tr(title, " + ".join(names)), body)
 
     def notify(self, title, body):
         """Notifikasi Windows menempel ke ikon di dekat jam. Kalau angkanya dimatikan, ikon muncul sebentar saja."""
